@@ -75,14 +75,19 @@ function dois(n) { return (n < 10 ? "0" : "") + n; }
 
 // A TV de 2017 ainda acha que o Brasil tem horário de verão (acabou em 2019) e adianta 1 h.
 // Por isso a hora NÃO usa o fuso da TV: pega a hora certa do PC e aplica Brasília fixo (UTC-3).
-var DIF_MS = 0; // diferença entre o relógio da TV e o do PC
+// A hora certa vem do próprio servidor do site (cabeçalho "Date" da resposta),
+// então a tela fica certa mesmo se o relógio da TV estiver no manual ou com a data errada.
+var DIF_MS = 0; // diferença entre o relógio da TV e o do servidor
 function acertaHora() {
   var x = new XMLHttpRequest(), ini = Date.now();
-  x.open("GET", "/hora?" + ini, true);
-  x.onload = function () { var pc = parseInt(x.responseText, 10); if (pc > 0) DIF_MS = pc + (Date.now() - ini) / 2 - Date.now(); };
+  x.open("HEAD", location.pathname + "?hora=" + ini, true);
+  x.onload = function () {
+    var h = x.getResponseHeader("Date"), s = h ? Date.parse(h) : NaN;
+    if (s > 0) DIF_MS = s + 500 + (Date.now() - ini) / 2 - Date.now(); // +500: o cabeçalho corta os milissegundos
+  };
   x.send();
 }
-acertaHora(); setInterval(acertaHora, 30 * 60 * 1000);
+acertaHora(); setInterval(acertaHora, 10 * 60 * 1000);
 
 function relogio() {
   var d = new Date(Date.now() + DIF_MS - 3 * 3600 * 1000); // lido com getUTC* = hora de Brasília
