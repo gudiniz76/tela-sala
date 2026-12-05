@@ -19,28 +19,44 @@
     text-shadow: 0 .4vh 2vh rgba(0,0,0,.6); }
   #seg { font-size: 5vh; opacity: .7; margin-left: .6vw; }
   #data { font-size: 4.2vh; margin-top: 1.4vh; opacity: .92; text-shadow: 0 .3vh 1.2vh rgba(0,0,0,.7); }
-  .clima { text-align: right; text-shadow: 0 .3vh 1.2vh rgba(0,0,0,.7); }
-  #temp { font-size: 11vh; font-weight: 300; line-height: 1; }
-  #icone { font-size: 8vh; vertical-align: top; margin-right: 1vw; }
-  #desc { font-size: 3.6vh; margin-top: 1vh; }
-  #extra { font-size: 2.8vh; opacity: .8; margin-top: .8vh; }
-  #cidade { font-size: 2.4vh; opacity: .6; margin-top: .8vh; letter-spacing: .08em; text-transform: uppercase; }
+  /* clima no canto de cima, à esquerda, com degradê escuro atrás pra ler bem */
+  .sombra-topo { position: absolute; left: 0; right: 0; top: 0; height: 40%;
+    background: linear-gradient(to bottom, rgba(0,0,0,.65), rgba(0,0,0,0)); }
+  /* cartão de vidro fosco com o clima */
+  .clima { position: absolute; left: 5vw; top: 6vh; text-align: left;
+    padding: 2.2vh 2.6vw 2.4vh 1.6vw; border-radius: 2.6vh;
+    background: rgba(12, 22, 38, .42); border: 1px solid rgba(255,255,255,.14);
+    box-shadow: 0 1.5vh 5vh rgba(0,0,0,.35); }
+  .linha { display: flex; align-items: center; }
+  /* umidade e chuva empilhadas à direita da temperatura: cartão mais estreito, letra do mesmo tamanho */
+  .lado { margin-left: 1.6vw; font-size: 3.4vh; font-weight: 600; }
+  .lado .chip { display: block; margin: .5vh 0; }
+  #icone { width: 15vh; height: 15vh; margin-right: .6vw; }
+  #temp { font-size: 11vh; font-weight: 200; line-height: 1; color: #fff; letter-spacing: -.03em; }
+  #desc { font-size: 3.4vh; font-weight: 500; margin-top: .6vh; color: #E3F2FF; }
+  /* chips maiores, letra mais grossa e cores mais claras: dá pra ler do sofá sem óculos */
+  #extra { margin-top: 1.6vh; font-size: 3.4vh; font-weight: 600; white-space: nowrap; }
+  .chip { display: inline-block; padding: .7vh 1.1vw; margin-right: .6vw; border-radius: 1.8vh;
+    background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.18); text-shadow: 0 .2vh .6vh rgba(0,0,0,.6); }
+  .max { color: #FFC7A6; } .min { color: #A8DDFF; } .umi { color: #A9F2D6; } .chu { color: #C9CCFF; }
+  #cidade { font-size: 2.1vh; margin-top: 1.6vh; color: #7FD1FF; letter-spacing: .28em; text-transform: uppercase; font-weight: 600; }
 </style>
 </head>
 <body>
 <div class="foto" id="f0"></div>
 <div class="foto" id="f1"></div>
 <div class="sombra"></div>
+<div class="sombra-topo"></div>
+<div class="clima">
+  <div class="linha"><img id="icone" src="icones/cloudy.svg" alt=""><span id="temp">--°</span><div class="lado" id="lado"></div></div>
+  <div id="desc">carregando clima…</div>
+  <div id="extra"></div>
+  <div id="cidade"></div>
+</div>
 <div class="painel">
   <div>
     <div><span id="hora">--:--</span><span id="seg"></span></div>
     <div id="data"></div>
-  </div>
-  <div class="clima">
-    <div><span id="icone"></span><span id="temp">--°</span></div>
-    <div id="desc">carregando clima…</div>
-    <div id="extra"></div>
-    <div id="cidade"></div>
   </div>
 </div>
 <script>
@@ -48,7 +64,8 @@
 var CIDADE = "Lagoa Santa - MG";        // nome que aparece na tela
 var LAT = -19.6276, LON = -43.8933;     // coordenadas da cidade (clima)
 var TROCA_FOTO_SEG = 25;                // tempo de cada foto
-var TEMAS = ["sportscar,car", "modern,house,architecture", "landscape,mountains", "classic,car", "villa,house", "beach,landscape"];
+// Fotos do Pexels (grátis) guardadas junto com a tela, na pasta fotos/
+var FOTOS = ["fotos/carro-19963417.jpg","fotos/carro-28936860.jpg","fotos/carro-29223377.jpg","fotos/carro-30923616.jpg","fotos/carro-35319488.jpg","fotos/carro-36703709.jpg","fotos/carro-38561584.jpg","fotos/carro-39501516.jpg","fotos/carro-39904834.jpg","fotos/carro-40046439.jpg","fotos/carro-40206072.jpg","fotos/carro-41416694.jpg","fotos/casa-28652349.jpg","fotos/casa-323780.jpg","fotos/casa-33868434.jpg","fotos/casa-35361410.jpg","fotos/casa-3665354.jpg","fotos/casa-36871546.jpg","fotos/casa-40806184.jpg","fotos/casa-7587882.jpg","fotos/casa-7598374.jpg","fotos/casa-7598377.jpg","fotos/casa-7598378.jpg","fotos/paisagem-22921854.jpg","fotos/paisagem-2376986.jpg","fotos/paisagem-25478724.jpg","fotos/paisagem-35208805.jpg","fotos/paisagem-35259957.jpg","fotos/paisagem-38026327.jpg","fotos/paisagem-39103289.jpg","fotos/paisagem-39584123.jpg","fotos/paisagem-40649598.jpg","fotos/paisagem-41373918.jpg","fotos/paisagem-5661213.jpg"];
 /* =================== */
 
 // Escrito em JavaScript "antigo" (sem async/await nem setas) porque o navegador da TV é de 2017.
@@ -78,17 +95,19 @@ function relogio() {
 relogio(); setInterval(relogio, 1000);
 
 // Códigos de tempo (padrão WMO) -> texto + ícone
+// Ícones animados "Meteocons" (Bas Milius, licença MIT), guardados na pasta icones/
 function tempo(c, dia) {
-  if (c === 0) return [dia ? "☀️" : "🌙", "Céu limpo"];
-  if (c === 1) return [dia ? "🌤️" : "🌙", "Predomínio de sol"];
-  if (c === 2) return ["⛅", "Parcialmente nublado"];
-  if (c === 3) return ["☁️", "Nublado"];
-  if (c === 45 || c === 48) return ["🌫️", "Neblina"];
-  if (c >= 51 && c <= 57) return ["🌦️", "Garoa"];
-  if (c >= 61 && c <= 67) return ["🌧️", "Chuva"];
-  if (c >= 80 && c <= 82) return ["🌦️", "Pancadas de chuva"];
-  if (c >= 95) return ["⛈️", "Trovoadas"];
-  return ["🌡️", ""];
+  var d = dia ? "day" : "night";
+  if (c === 0) return ["clear-" + d, "Céu limpo"];
+  if (c === 1) return ["clear-" + d, "Predomínio de sol"];
+  if (c === 2) return ["partly-cloudy-" + d, "Parcialmente nublado"];
+  if (c === 3) return ["overcast", "Nublado"];
+  if (c === 45 || c === 48) return ["fog", "Neblina"];
+  if (c >= 51 && c <= 57) return ["drizzle", "Garoa"];
+  if (c >= 61 && c <= 67) return ["rain", "Chuva"];
+  if (c >= 80 && c <= 82) return ["partly-cloudy-" + d + "-rain", "Pancadas de chuva"];
+  if (c >= 95) return [dia ? "thunderstorms-day-rain" : "thunderstorms-rain", "Trovoadas"];
+  return ["cloudy", ""];
 }
 
 function clima() {
@@ -101,11 +120,14 @@ function clima() {
     try {
       var j = JSON.parse(x.responseText), c = j.current, dd = j.daily, t = tempo(c.weather_code, c.is_day === 1);
       document.getElementById("temp").textContent = Math.round(c.temperature_2m) + "°";
-      document.getElementById("icone").textContent = t[0];
+      document.getElementById("icone").src = "icones/" + t[0] + ".svg";
       document.getElementById("desc").textContent = t[1] + " · sensação " + Math.round(c.apparent_temperature) + "°";
-      document.getElementById("extra").textContent =
-        "máx " + Math.round(dd.temperature_2m_max[0]) + "°  mín " + Math.round(dd.temperature_2m_min[0]) +
-        "°  ·  umidade " + c.relative_humidity_2m + "%  ·  chuva " + dd.precipitation_probability_max[0] + "%";
+      document.getElementById("extra").innerHTML =
+        '<span class="chip max">↑ ' + Math.round(dd.temperature_2m_max[0]) + '°</span>' +
+        '<span class="chip min">↓ ' + Math.round(dd.temperature_2m_min[0]) + '°</span>';
+      document.getElementById("lado").innerHTML =
+        '<span class="chip umi">umidade ' + c.relative_humidity_2m + '%</span>' +
+        '<span class="chip chu">chuva ' + dd.precipitation_probability_max[0] + '%</span>';
     } catch (e) {}
   };
   x.send();
@@ -114,10 +136,22 @@ document.getElementById("cidade").textContent = CIDADE;
 clima(); setInterval(clima, 15 * 60 * 1000);
 
 // Fotos: carrega a próxima escondida e só troca quando ela terminou de baixar (sem tela preta)
-var atual = 0, n = Math.floor(Math.random() * 1000), tema = 0;
+// Embaralha alternando carro -> casa -> paisagem, sem repetir até passar por todas
+function fila() {
+  var g = { carro: [], casa: [], paisagem: [] }, k, i, j, t, out = [];
+  for (i = 0; i < FOTOS.length; i++) { k = FOTOS[i].split("/")[1].split("-")[0]; if (g[k]) g[k].push(FOTOS[i]); }
+  for (k in g) { for (i = g[k].length - 1; i > 0; i--) { j = Math.floor(Math.random() * (i + 1)); t = g[k][i]; g[k][i] = g[k][j]; g[k][j] = t; } }
+  while (g.carro.length || g.casa.length || g.paisagem.length) {
+    if (g.carro.length) out.push(g.carro.pop());
+    if (g.casa.length) out.push(g.casa.pop());
+    if (g.paisagem.length) out.push(g.paisagem.pop());
+  }
+  return out;
+}
+var atual = 0, lista = [];
 function proximaFoto() {
-  var url = "https://loremflickr.com/1920/1080/" + TEMAS[tema % TEMAS.length] + "/all?lock=" + (n++);
-  tema++;
+  if (!lista.length) lista = fila();
+  var url = lista.shift();
   var img = new Image();
   img.onload = function () {
     var prox = 1 - atual;
@@ -129,6 +163,18 @@ function proximaFoto() {
   img.src = url;
 }
 proximaFoto(); setInterval(proximaFoto, TROCA_FOTO_SEG * 1000);
+
+// Tela cheia: o navegador só deixa entrar em tela cheia depois de um clique/tecla.
+// O PC manda esse "clique" pela rede logo depois de abrir a página, e as barras do navegador somem.
+function telaCheia() {
+  var el = document.documentElement;
+  if (document.fullscreenElement || document.webkitFullscreenElement || document.webkitIsFullScreen) return;
+  var f = el.requestFullscreen || el.webkitRequestFullscreen || el.webkitRequestFullScreen;
+  if (f) { try { f.call(el); } catch (e) {} }
+}
+document.addEventListener("click", telaCheia, true);
+document.addEventListener("keydown", telaCheia, true);
+document.addEventListener("mousedown", telaCheia, true);
 </script>
 </body>
 </html>
