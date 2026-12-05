@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sala</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; cursor: none;
+    font-family: "LG Smart UI", "Segoe UI", Roboto, Arial, sans-serif; color: #fff; }
+  .foto { position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    background: #000 center / cover no-repeat; opacity: 0; transition: opacity 2.5s ease; }
+  .foto.on { opacity: 1; }
+  /* degradê escuro embaixo, pra letra sempre ler bem em cima de qualquer foto */
+  .sombra { position: absolute; left: 0; right: 0; bottom: 0; height: 60%;
+    background: linear-gradient(to top, rgba(0,0,0,.78), rgba(0,0,0,0)); }
+  .painel { position: absolute; left: 5vw; right: 5vw; bottom: 6vh;
+    display: flex; align-items: flex-end; justify-content: space-between; }
+  #hora { font-size: 15vh; font-weight: 300; line-height: 1; letter-spacing: -.02em;
+    text-shadow: 0 .4vh 2vh rgba(0,0,0,.6); }
+  #seg { font-size: 5vh; opacity: .7; margin-left: .6vw; }
+  #data { font-size: 4.2vh; margin-top: 1.4vh; opacity: .92; text-shadow: 0 .3vh 1.2vh rgba(0,0,0,.7); }
+  .clima { text-align: right; text-shadow: 0 .3vh 1.2vh rgba(0,0,0,.7); }
+  #temp { font-size: 11vh; font-weight: 300; line-height: 1; }
+  #icone { font-size: 8vh; vertical-align: top; margin-right: 1vw; }
+  #desc { font-size: 3.6vh; margin-top: 1vh; }
+  #extra { font-size: 2.8vh; opacity: .8; margin-top: .8vh; }
+  #cidade { font-size: 2.4vh; opacity: .6; margin-top: .8vh; letter-spacing: .08em; text-transform: uppercase; }
+</style>
+</head>
+<body>
+<div class="foto" id="f0"></div>
+<div class="foto" id="f1"></div>
+<div class="sombra"></div>
+<div class="painel">
+  <div>
+    <div><span id="hora">--:--</span><span id="seg"></span></div>
+    <div id="data"></div>
+  </div>
+  <div class="clima">
+    <div><span id="icone"></span><span id="temp">--°</span></div>
+    <div id="desc">carregando clima…</div>
+    <div id="extra"></div>
+    <div id="cidade"></div>
+  </div>
+</div>
+<script>
+/* ===== AJUSTES ===== */
+var CIDADE = "Lagoa Santa - MG";        // nome que aparece na tela
+var LAT = -19.6276, LON = -43.8933;     // coordenadas da cidade (clima)
+var TROCA_FOTO_SEG = 25;                // tempo de cada foto
+var TEMAS = ["sportscar,car", "modern,house,architecture", "landscape,mountains", "classic,car", "villa,house", "beach,landscape"];
+/* =================== */
+
+// Escrito em JavaScript "antigo" (sem async/await nem setas) porque o navegador da TV é de 2017.
+var DIAS = ["domingo","segunda-feira","terça-feira","quarta-feira","quinta-feira","sexta-feira","sábado"];
+var MESES = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+function dois(n) { return (n < 10 ? "0" : "") + n; }
+
+// A TV de 2017 ainda acha que o Brasil tem horário de verão (acabou em 2019) e adianta 1 h.
+// Por isso a hora NÃO usa o fuso da TV: pega a hora certa do PC e aplica Brasília fixo (UTC-3).
+var DIF_MS = 0; // diferença entre o relógio da TV e o do PC
+function acertaHora() {
+  var x = new XMLHttpRequest(), ini = Date.now();
+  x.open("GET", "/hora?" + ini, true);
+  x.onload = function () { var pc = parseInt(x.responseText, 10); if (pc > 0) DIF_MS = pc + (Date.now() - ini) / 2 - Date.now(); };
+  x.send();
+}
+acertaHora(); setInterval(acertaHora, 30 * 60 * 1000);
+
+function relogio() {
+  var d = new Date(Date.now() + DIF_MS - 3 * 3600 * 1000); // lido com getUTC* = hora de Brasília
+  document.getElementById("hora").textContent = dois(d.getUTCHours()) + ":" + dois(d.getUTCMinutes());
+  document.getElementById("seg").textContent = dois(d.getUTCSeconds());
+  var dia = DIAS[d.getUTCDay()];
+  document.getElementById("data").textContent =
+    dia.charAt(0).toUpperCase() + dia.slice(1) + ", " + d.getUTCDate() + " de " + MESES[d.getUTCMonth()] + " de " + d.getUTCFullYear();
+}
+relogio(); setInterval(relogio, 1000);
+
+// Códigos de tempo (padrão WMO) -> texto + ícone
+function tempo(c, dia) {
+  if (c === 0) return [dia ? "☀️" : "🌙", "Céu limpo"];
+  if (c === 1) return [dia ? "🌤️" : "🌙", "Predomínio de sol"];
+  if (c === 2) return ["⛅", "Parcialmente nublado"];
+  if (c === 3) return ["☁️", "Nublado"];
+  if (c === 45 || c === 48) return ["🌫️", "Neblina"];
+  if (c >= 51 && c <= 57) return ["🌦️", "Garoa"];
+  if (c >= 61 && c <= 67) return ["🌧️", "Chuva"];
+  if (c >= 80 && c <= 82) return ["🌦️", "Pancadas de chuva"];
+  if (c >= 95) return ["⛈️", "Trovoadas"];
+  return ["🌡️", ""];
+}
+
+function clima() {
+  var url = "https://api.open-meteo.com/v1/forecast?latitude=" + LAT + "&longitude=" + LON +
+    "&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,is_day" +
+    "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=America%2FSao_Paulo&forecast_days=1";
+  var x = new XMLHttpRequest();
+  x.open("GET", url, true);
+  x.onload = function () {
+    try {
+      var j = JSON.parse(x.responseText), c = j.current, dd = j.daily, t = tempo(c.weather_code, c.is_day === 1);
+      document.getElementById("temp").textContent = Math.round(c.temperature_2m) + "°";
+      document.getElementById("icone").textContent = t[0];
+      document.getElementById("desc").textContent = t[1] + " · sensação " + Math.round(c.apparent_temperature) + "°";
+      document.getElementById("extra").textContent =
+        "máx " + Math.round(dd.temperature_2m_max[0]) + "°  mín " + Math.round(dd.temperature_2m_min[0]) +
+        "°  ·  umidade " + c.relative_humidity_2m + "%  ·  chuva " + dd.precipitation_probability_max[0] + "%";
+    } catch (e) {}
+  };
+  x.send();
+}
+document.getElementById("cidade").textContent = CIDADE;
+clima(); setInterval(clima, 15 * 60 * 1000);
+
+// Fotos: carrega a próxima escondida e só troca quando ela terminou de baixar (sem tela preta)
+var atual = 0, n = Math.floor(Math.random() * 1000), tema = 0;
+function proximaFoto() {
+  var url = "https://loremflickr.com/1920/1080/" + TEMAS[tema % TEMAS.length] + "/all?lock=" + (n++);
+  tema++;
+  var img = new Image();
+  img.onload = function () {
+    var prox = 1 - atual;
+    document.getElementById("f" + prox).style.backgroundImage = "url('" + url + "')";
+    document.getElementById("f" + prox).className = "foto on";
+    document.getElementById("f" + atual).className = "foto";
+    atual = prox;
+  };
+  img.src = url;
+}
+proximaFoto(); setInterval(proximaFoto, TROCA_FOTO_SEG * 1000);
+</script>
+</body>
+</html>
