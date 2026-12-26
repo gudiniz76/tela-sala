@@ -31,17 +31,23 @@
   /* umidade e chuva empilhadas à direita da temperatura: cartão mais estreito, letra do mesmo tamanho */
   .lado { margin-left: 1.6vw; font-size: 3.4vh; font-weight: 600; }
   .lado .chip { display: block; margin: .5vh 0; }
-  #icone { width: 15vh; height: 15vh; margin-right: .6vw; }
-  #temp { font-size: 11vh; font-weight: 200; line-height: 1; color: #fff; letter-spacing: -.03em; }
-  #desc { font-size: 3.4vh; font-weight: 500; margin-top: .6vh; color: #E3F2FF; }
+  .icone { width: 15vh; height: 15vh; margin-right: .6vw; }
+  .temp { font-size: 11vh; font-weight: 200; line-height: 1; color: #fff; letter-spacing: -.03em; }
+  .desc { font-size: 3.4vh; font-weight: 500; margin-top: .6vh; color: #E3F2FF; }
   /* chips maiores, letra mais grossa e cores mais claras: dá pra ler do sofá sem óculos */
-  #extra { margin-top: 1.6vh; font-size: 3.4vh; font-weight: 600; white-space: nowrap; }
+  .extra { margin-top: 1.6vh; font-size: 3.4vh; font-weight: 600; white-space: nowrap; }
   .chip { display: inline-block; padding: .7vh 1.1vw; margin-right: .6vw; border-radius: 1.8vh;
     background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.18); text-shadow: 0 .2vh .6vh rgba(0,0,0,.6); }
   .max { color: #FFC7A6; } .min { color: #A8DDFF; } .umi { color: #A9F2D6; } .chu { color: #C9CCFF; }
-  #cidade { font-size: 2.1vh; margin-top: 1.6vh; color: #7FD1FF; letter-spacing: .28em; text-transform: uppercase; font-weight: 600; }
+  .cidade { font-size: 3.6vh; margin-top: 1.3vh; color: #7FD1FF; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; text-shadow: 0 .2vh .8vh rgba(0,0,0,.7); }
   /* nome do lugar + crédito da foto, no canto de baixo à direita */
   #credito { position: absolute; right: 5vw; bottom: 6vh; font-size: 2.6vh; font-weight: 500; opacity: .85; text-shadow: 0 .2vh .9vh rgba(0,0,0,.9); }
+  /* cartão de Canela: igual ao daqui, do lado direito */
+  .clima.la { left: auto; right: 5vw; }
+  .dif { position: absolute; left: 0; right: 0; top: 6vh; text-align: center; }
+  .dif span { display: inline-block; box-sizing: border-box; width: 13.6vw; padding: 1.6vh .5vw 2vh; border-radius: 2.6vh; background: rgba(12,22,38,.62); border: 1px solid rgba(255,255,255,.14); font-size: 3.2vh; font-weight: 600; line-height: 1.25; text-shadow: 0 .3vh 1.2vh rgba(0,0,0,.9); }
+  .dif b { display: block; font-size: 7.5vh; font-weight: 300; }
+  .dif span:empty { display: none; }
 </style>
 </head>
 <body>
@@ -50,11 +56,18 @@
 <div class="sombra"></div>
 <div class="sombra-topo"></div>
 <div class="clima">
-  <div class="linha"><img id="icone" src="icones/cloudy.svg" alt=""><span id="temp">--°</span><div class="lado" id="lado"></div></div>
-  <div id="desc">carregando clima…</div>
-  <div id="extra"></div>
-  <div id="cidade"></div>
+  <div class="linha"><img class="icone" id="icone0" src="icones/cloudy.svg" alt=""><span class="temp" id="temp0">--°</span><div class="lado" id="lado0"></div></div>
+  <div class="desc" id="desc0">carregando clima…</div>
+  <div class="extra" id="extra0"></div>
+  <div class="cidade" id="cidade0"></div>
 </div>
+<div class="clima la">
+  <div class="linha"><img class="icone" id="icone1" src="icones/cloudy.svg" alt=""><span class="temp" id="temp1">--°</span><div class="lado" id="lado1"></div></div>
+  <div class="desc" id="desc1">carregando clima…</div>
+  <div class="extra" id="extra1"></div>
+  <div class="cidade" id="cidade1"></div>
+</div>
+<div class="dif"><span id="dif"></span></div>
 <div id="credito"></div>
 <div class="painel">
   <div>
@@ -64,13 +77,16 @@
 </div>
 <script>
 /* ===== AJUSTES ===== */
-var CIDADE = "Lagoa Santa - MG";        // nome que aparece na tela
-var LAT = -19.6276, LON = -43.8933;     // coordenadas da cidade (clima)
+// cidades do clima: a daqui (esquerda) e a dos sonhos (direita)
+var CIDADES = [
+  { nome: "Lagoa Santa - MG", lat: -19.6276, lon: -43.8933 },
+  { nome: "Canela - RS", lat: -29.3658, lon: -50.8158 }
+];
 var TROCA_FOTO_SEG = 25;                // tempo de cada foto
 // Fotos do Pexels (grátis) guardadas junto com a tela, na pasta fotos/
-var FOTOS = ["fotos/carro-19963417.jpg", "fotos/carro-28936860.jpg", "fotos/carro-29223377.jpg", "fotos/carro-30923616.jpg", "fotos/carro-35319488.jpg", "fotos/carro-36703709.jpg", "fotos/carro-38561584.jpg", "fotos/carro-39501516.jpg", "fotos/carro-39904834.jpg", "fotos/carro-40046439.jpg", "fotos/carro-40206072.jpg", "fotos/carro-41416694.jpg", "fotos/paisagem-22921854.jpg", "fotos/paisagem-2376986.jpg", "fotos/paisagem-25478724.jpg", "fotos/paisagem-35208805.jpg", "fotos/paisagem-35259957.jpg", "fotos/paisagem-38026327.jpg", "fotos/paisagem-39103289.jpg", "fotos/paisagem-39584123.jpg", "fotos/paisagem-40649598.jpg", "fotos/paisagem-41373918.jpg", "fotos/paisagem-5661213.jpg", "fotos/casa-canela-01.jpg", "fotos/casa-canela-02.jpg", "fotos/casa-canela-03.jpg", "fotos/casa-canela-04.jpg", "fotos/casa-canela-05.jpg", "fotos/casa-canela-06.jpg", "fotos/casa-canela-07.jpg", "fotos/casa-canela-08.jpg", "fotos/casa-canela-09.jpg", "fotos/casa-canela-10.jpg", "fotos/casa-canela-11.jpg"];
+var FOTOS = ["fotos/carro-19963417.jpg", "fotos/carro-28936860.jpg", "fotos/carro-29223377.jpg", "fotos/carro-30923616.jpg", "fotos/carro-35319488.jpg", "fotos/carro-36703709.jpg", "fotos/carro-38561584.jpg", "fotos/carro-39501516.jpg", "fotos/carro-39904834.jpg", "fotos/carro-40046439.jpg", "fotos/carro-40206072.jpg", "fotos/carro-41416694.jpg", "fotos/paisagem-22921854.jpg", "fotos/paisagem-2376986.jpg", "fotos/paisagem-25478724.jpg", "fotos/paisagem-35208805.jpg", "fotos/paisagem-35259957.jpg", "fotos/paisagem-38026327.jpg", "fotos/paisagem-39103289.jpg", "fotos/paisagem-39584123.jpg", "fotos/paisagem-40649598.jpg", "fotos/paisagem-41373918.jpg", "fotos/paisagem-5661213.jpg", "fotos/casa-canela-01.jpg", "fotos/casa-canela-02.jpg", "fotos/casa-canela-03.jpg", "fotos/casa-canela-04.jpg", "fotos/casa-canela-05.jpg", "fotos/casa-canela-06.jpg", "fotos/casa-canela-07.jpg", "fotos/casa-canela-08.jpg", "fotos/casa-canela-09.jpg", "fotos/casa-canela-10.jpg", "fotos/casa-canela-11.jpg", "fotos/turismo-canela-01.jpg", "fotos/turismo-canela-02.jpg", "fotos/turismo-canela-03.jpg", "fotos/turismo-canela-04.jpg", "fotos/turismo-canela-05.jpg", "fotos/turismo-canela-06.jpg", "fotos/turismo-canela-07.jpg", "fotos/turismo-canela-08.jpg", "fotos/turismo-canela-09.jpg", "fotos/turismo-canela-10.jpg"];
 // Casas de Canela/RS (Wikimedia Commons): o crédito aparece no canto, como a licença pede
-var LEGENDAS = {"fotos/casa-canela-01.jpg": "Castelinho Caracol · foto: Renato Soares / MTur", "fotos/casa-canela-02.jpg": "Castelinho Caracol · foto: Daniel Garcia Neto (CC BY 2.0)", "fotos/casa-canela-03.jpg": "Castelinho Caracol visto do alto · foto: Renato Soares / MTur", "fotos/casa-canela-04.jpg": "Casa de campo em Canela · foto: Tiago Fioreze (CC BY-SA 3.0)", "fotos/casa-canela-05.jpg": "Casa no centro de Canela · foto: Eduardo P (CC BY-SA 3.0)", "fotos/casa-canela-06.jpg": "Canela rural · foto: Larissa Fraga (CC BY 3.0)", "fotos/casa-canela-07.jpg": "Alambique Flor do Vale, Canela · foto: Larissa Fraga (CC BY 3.0)", "fotos/casa-canela-08.jpg": "Espaço Cultural Casa de Pedra, Canela · foto: Josue Marinho (CC BY 3.0)", "fotos/casa-canela-09.jpg": "Pousada em Canela · foto: Ricardosdag (CC BY-SA 4.0)", "fotos/casa-canela-10.jpg": "Centrinho de Canela · foto: Renato Soares / MTur", "fotos/casa-canela-11.jpg": "Centro de Canela · foto: Josue Marinho (CC BY 3.0)"};
+var LEGENDAS = {"fotos/casa-canela-01.jpg": "Castelinho Caracol · foto: Renato Soares / MTur", "fotos/casa-canela-02.jpg": "Castelinho Caracol · foto: Daniel Garcia Neto (CC BY 2.0)", "fotos/casa-canela-03.jpg": "Castelinho Caracol visto do alto · foto: Renato Soares / MTur", "fotos/casa-canela-04.jpg": "Casa de campo em Canela · foto: Tiago Fioreze (CC BY-SA 3.0)", "fotos/casa-canela-05.jpg": "Casa no centro de Canela · foto: Eduardo P (CC BY-SA 3.0)", "fotos/casa-canela-06.jpg": "Canela rural · foto: Larissa Fraga (CC BY 3.0)", "fotos/casa-canela-07.jpg": "Alambique Flor do Vale, Canela · foto: Larissa Fraga (CC BY 3.0)", "fotos/casa-canela-08.jpg": "Espaço Cultural Casa de Pedra, Canela · foto: Josue Marinho (CC BY 3.0)", "fotos/casa-canela-09.jpg": "Pousada em Canela · foto: Ricardosdag (CC BY-SA 4.0)", "fotos/casa-canela-10.jpg": "Centrinho de Canela · foto: Renato Soares / MTur", "fotos/casa-canela-11.jpg": "Centro de Canela · foto: Josue Marinho (CC BY 3.0)", "fotos/turismo-canela-01.jpg": "Cascata do Caracol · foto: Gabrielrvallim (CC BY-SA 3.0)", "fotos/turismo-canela-02.jpg": "Hortênsias no Parque do Caracol · foto: Marinelson Almeida (CC BY 2.0)", "fotos/turismo-canela-03.jpg": "Cascata do Caracol, vista do bondinho · foto: Renato Soares / MTur", "fotos/turismo-canela-04.jpg": "Catedral de Pedra · foto: Joao Vicente (CC BY 2.0)", "fotos/turismo-canela-05.jpg": "Catedral de Pedra à noite · foto: Renato Soares / MTur", "fotos/turismo-canela-06.jpg": "Catedral de Pedra no Natal · foto: Wikimedia Commons", "fotos/turismo-canela-07.jpg": "Mirante da Laje de Pedra · foto: Renato Soares / MTur", "fotos/turismo-canela-08.jpg": "Mundo a Vapor · foto: Renato Soares / MTur", "fotos/turismo-canela-09.jpg": "Vale da Ferradura · foto: Renato Soares / MTur", "fotos/turismo-canela-10.jpg": "Café colonial em Canela · foto: Renato Soares / MTur"};
 /* =================== */
 
 // Escrito em JavaScript "antigo" (sem async/await nem setas) porque o navegador da TV é de 2017.
@@ -120,8 +136,17 @@ function tempo(c, dia) {
   return ["cloudy", ""];
 }
 
-function clima() {
-  var url = "https://api.open-meteo.com/v1/forecast?latitude=" + LAT + "&longitude=" + LON +
+var GRAUS = [null, null];
+function el(n, k) { return document.getElementById(n + k); }
+function diferenca() {
+  var d = document.getElementById("dif");
+  if (GRAUS[0] === null || GRAUS[1] === null) { d.innerHTML = ""; return; }
+  var x = GRAUS[1] - GRAUS[0];
+  if (x === 0) d.innerHTML = "<b>=</b>mesma temperatura lá e aqui";
+  else d.innerHTML = "<b>" + Math.abs(x) + "°</b>" + (x < 0 ? "mais frio<br>em Canela" : "mais quente<br>em Canela");
+}
+function clima(k) {
+  var url = "https://api.open-meteo.com/v1/forecast?latitude=" + CIDADES[k].lat + "&longitude=" + CIDADES[k].lon +
     "&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,is_day" +
     "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=America%2FSao_Paulo&forecast_days=1";
   var x = new XMLHttpRequest();
@@ -129,32 +154,35 @@ function clima() {
   x.onload = function () {
     try {
       var j = JSON.parse(x.responseText), c = j.current, dd = j.daily, t = tempo(c.weather_code, c.is_day === 1);
-      document.getElementById("temp").textContent = Math.round(c.temperature_2m) + "°";
-      document.getElementById("icone").src = "icones/" + t[0] + ".svg";
-      document.getElementById("desc").textContent = t[1] + " · sensação " + Math.round(c.apparent_temperature) + "°";
-      document.getElementById("extra").innerHTML =
+      GRAUS[k] = Math.round(c.temperature_2m);
+      el("temp", k).textContent = GRAUS[k] + "°";
+      el("icone", k).src = "icones/" + t[0] + ".svg";
+      el("desc", k).textContent = t[1] + " · sensação " + Math.round(c.apparent_temperature) + "°";
+      el("extra", k).innerHTML =
         '<span class="chip max">↑ ' + Math.round(dd.temperature_2m_max[0]) + '°</span>' +
         '<span class="chip min">↓ ' + Math.round(dd.temperature_2m_min[0]) + '°</span>';
-      document.getElementById("lado").innerHTML =
+      el("lado", k).innerHTML =
         '<span class="chip umi">umidade ' + c.relative_humidity_2m + '%</span>' +
         '<span class="chip chu">chuva ' + dd.precipitation_probability_max[0] + '%</span>';
+      diferenca();
     } catch (e) {}
   };
   x.send();
 }
-document.getElementById("cidade").textContent = CIDADE;
-clima(); setInterval(clima, 15 * 60 * 1000);
+function climas() { for (var k = 0; k < CIDADES.length; k++) { el("cidade", k).textContent = CIDADES[k].nome; clima(k); } }
+climas(); setInterval(climas, 15 * 60 * 1000);
 
 // Fotos: carrega a próxima escondida e só troca quando ela terminou de baixar (sem tela preta)
-// Embaralha alternando carro -> casa -> paisagem, sem repetir até passar por todas
+// Embaralha alternando carro -> casa -> paisagem -> ponto turístico, sem repetir até passar por todas
 function fila() {
-  var g = { carro: [], casa: [], paisagem: [] }, k, i, j, t, out = [];
+  var g = { carro: [], casa: [], paisagem: [], turismo: [] }, k, i, j, t, out = [];
   for (i = 0; i < FOTOS.length; i++) { k = FOTOS[i].split("/")[1].split("-")[0]; if (g[k]) g[k].push(FOTOS[i]); }
   for (k in g) { for (i = g[k].length - 1; i > 0; i--) { j = Math.floor(Math.random() * (i + 1)); t = g[k][i]; g[k][i] = g[k][j]; g[k][j] = t; } }
-  while (g.carro.length || g.casa.length || g.paisagem.length) {
+  while (g.carro.length || g.casa.length || g.paisagem.length || g.turismo.length) {
     if (g.carro.length) out.push(g.carro.pop());
     if (g.casa.length) out.push(g.casa.pop());
     if (g.paisagem.length) out.push(g.paisagem.pop());
+    if (g.turismo.length) out.push(g.turismo.pop());
   }
   return out;
 }
