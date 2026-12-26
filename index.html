@@ -40,6 +40,8 @@
     background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.18); text-shadow: 0 .2vh .6vh rgba(0,0,0,.6); }
   .max { color: #FFC7A6; } .min { color: #A8DDFF; } .umi { color: #A9F2D6; } .chu { color: #C9CCFF; }
   #cidade { font-size: 2.1vh; margin-top: 1.6vh; color: #7FD1FF; letter-spacing: .28em; text-transform: uppercase; font-weight: 600; }
+  /* nome do lugar + crédito da foto, no canto de baixo à direita */
+  #credito { position: absolute; right: 5vw; bottom: 6vh; font-size: 2.6vh; font-weight: 500; opacity: .85; text-shadow: 0 .2vh .9vh rgba(0,0,0,.9); }
 </style>
 </head>
 <body>
@@ -53,6 +55,7 @@
   <div id="extra"></div>
   <div id="cidade"></div>
 </div>
+<div id="credito"></div>
 <div class="painel">
   <div>
     <div><span id="hora">--:--</span><span id="seg"></span></div>
@@ -65,7 +68,9 @@ var CIDADE = "Lagoa Santa - MG";        // nome que aparece na tela
 var LAT = -19.6276, LON = -43.8933;     // coordenadas da cidade (clima)
 var TROCA_FOTO_SEG = 25;                // tempo de cada foto
 // Fotos do Pexels (grátis) guardadas junto com a tela, na pasta fotos/
-var FOTOS = ["fotos/carro-19963417.jpg","fotos/carro-28936860.jpg","fotos/carro-29223377.jpg","fotos/carro-30923616.jpg","fotos/carro-35319488.jpg","fotos/carro-36703709.jpg","fotos/carro-38561584.jpg","fotos/carro-39501516.jpg","fotos/carro-39904834.jpg","fotos/carro-40046439.jpg","fotos/carro-40206072.jpg","fotos/carro-41416694.jpg","fotos/casa-28652349.jpg","fotos/casa-323780.jpg","fotos/casa-33868434.jpg","fotos/casa-35361410.jpg","fotos/casa-3665354.jpg","fotos/casa-36871546.jpg","fotos/casa-40806184.jpg","fotos/casa-7587882.jpg","fotos/casa-7598374.jpg","fotos/casa-7598377.jpg","fotos/casa-7598378.jpg","fotos/paisagem-22921854.jpg","fotos/paisagem-2376986.jpg","fotos/paisagem-25478724.jpg","fotos/paisagem-35208805.jpg","fotos/paisagem-35259957.jpg","fotos/paisagem-38026327.jpg","fotos/paisagem-39103289.jpg","fotos/paisagem-39584123.jpg","fotos/paisagem-40649598.jpg","fotos/paisagem-41373918.jpg","fotos/paisagem-5661213.jpg"];
+var FOTOS = ["fotos/carro-19963417.jpg", "fotos/carro-28936860.jpg", "fotos/carro-29223377.jpg", "fotos/carro-30923616.jpg", "fotos/carro-35319488.jpg", "fotos/carro-36703709.jpg", "fotos/carro-38561584.jpg", "fotos/carro-39501516.jpg", "fotos/carro-39904834.jpg", "fotos/carro-40046439.jpg", "fotos/carro-40206072.jpg", "fotos/carro-41416694.jpg", "fotos/paisagem-22921854.jpg", "fotos/paisagem-2376986.jpg", "fotos/paisagem-25478724.jpg", "fotos/paisagem-35208805.jpg", "fotos/paisagem-35259957.jpg", "fotos/paisagem-38026327.jpg", "fotos/paisagem-39103289.jpg", "fotos/paisagem-39584123.jpg", "fotos/paisagem-40649598.jpg", "fotos/paisagem-41373918.jpg", "fotos/paisagem-5661213.jpg", "fotos/casa-canela-01.jpg", "fotos/casa-canela-02.jpg", "fotos/casa-canela-03.jpg", "fotos/casa-canela-04.jpg", "fotos/casa-canela-05.jpg", "fotos/casa-canela-06.jpg", "fotos/casa-canela-07.jpg", "fotos/casa-canela-08.jpg", "fotos/casa-canela-09.jpg", "fotos/casa-canela-10.jpg", "fotos/casa-canela-11.jpg"];
+// Casas de Canela/RS (Wikimedia Commons): o crédito aparece no canto, como a licença pede
+var LEGENDAS = {"fotos/casa-canela-01.jpg": "Castelinho Caracol · foto: Renato Soares / MTur", "fotos/casa-canela-02.jpg": "Castelinho Caracol · foto: Daniel Garcia Neto (CC BY 2.0)", "fotos/casa-canela-03.jpg": "Castelinho Caracol visto do alto · foto: Renato Soares / MTur", "fotos/casa-canela-04.jpg": "Casa de campo em Canela · foto: Tiago Fioreze (CC BY-SA 3.0)", "fotos/casa-canela-05.jpg": "Casa no centro de Canela · foto: Eduardo P (CC BY-SA 3.0)", "fotos/casa-canela-06.jpg": "Canela rural · foto: Larissa Fraga (CC BY 3.0)", "fotos/casa-canela-07.jpg": "Alambique Flor do Vale, Canela · foto: Larissa Fraga (CC BY 3.0)", "fotos/casa-canela-08.jpg": "Espaço Cultural Casa de Pedra, Canela · foto: Josue Marinho (CC BY 3.0)", "fotos/casa-canela-09.jpg": "Pousada em Canela · foto: Ricardosdag (CC BY-SA 4.0)", "fotos/casa-canela-10.jpg": "Centrinho de Canela · foto: Renato Soares / MTur", "fotos/casa-canela-11.jpg": "Centro de Canela · foto: Josue Marinho (CC BY 3.0)"};
 /* =================== */
 
 // Escrito em JavaScript "antigo" (sem async/await nem setas) porque o navegador da TV é de 2017.
@@ -163,6 +168,7 @@ function proximaFoto() {
     document.getElementById("f" + prox).style.backgroundImage = "url('" + url + "')";
     document.getElementById("f" + prox).className = "foto on";
     document.getElementById("f" + atual).className = "foto";
+    document.getElementById("credito").textContent = LEGENDAS[url] || "";
     atual = prox;
   };
   img.src = url;
